@@ -1,0 +1,117 @@
+import type { RedoRemakeTask, TimelineEvent } from "@/domain/types";
+import { getPatientRef } from "./patients";
+
+const tl = (id: string, taskId: string, at: string, title: string, detail?: string,
+  channel: TimelineEvent["channel"] = "automation", actor = "ClinicBridge"): TimelineEvent =>
+  ({ id, taskId, at, actor, channel, title, detail });
+
+export const redoRemakeTasks: RedoRemakeTask[] = [
+  {
+    id: "redo_001",
+    kind: "lab_redo",
+    title: "Redo — patient adaptation (progressive)",
+    patientRef: getPatientRef("pat_002"),
+    status: "in_progress",
+    priority: "high",
+    ownerInitials: "JM",
+    createdAt: "2026-05-02T10:00:00Z",
+    updatedAt: "2026-05-06T13:30:00Z",
+    dueAt: "2026-05-14T17:00:00Z",
+    externalReference: "WL-RM-882",
+    tags: ["wink-lab", "progressive", "remake"],
+    notes: "Patient reports swim at corridor edge. Trying shorter corridor.",
+    validationIssues: [],
+    originalLabOrderId: "lab_002",
+    reason: "patient_adaptation",
+    labCoversCost: false,
+    remakeNumber: 1,
+    rootCauseNotes: "Possible monocular PD asymmetry; lab to recheck dot height.",
+    timeline: [
+      tl("redo_001_1", "redo_001", "2026-05-02T10:00:00Z", "Redo task created", "Reason: patient adaptation"),
+      tl("redo_001_2", "redo_001", "2026-05-02T10:05:00Z", "Submitted to Wink Lab as remake"),
+      tl("redo_001_3", "redo_001", "2026-05-06T13:30:00Z", "Lab acknowledged remake", "Edging scheduled.", "lab_portal", "Wink Lab"),
+    ],
+  },
+  {
+    id: "redo_002",
+    kind: "lab_redo",
+    title: "Redo — lab error (wrong AR coating)",
+    patientRef: getPatientRef("pat_005"),
+    status: "awaiting_lab",
+    priority: "normal",
+    ownerInitials: "RS",
+    createdAt: "2026-05-04T14:20:00Z",
+    updatedAt: "2026-05-04T14:25:00Z",
+    dueAt: "2026-05-12T17:00:00Z",
+    externalReference: "VLE-RM-118",
+    tags: ["vle", "lab-error"],
+    validationIssues: [],
+    originalLabOrderId: "lab_005",
+    reason: "lab_error",
+    labCoversCost: true,
+    remakeNumber: 1,
+    rootCauseNotes: "Lab applied standard AR instead of premium AR per order.",
+    timeline: [
+      tl("redo_002_1", "redo_002", "2026-05-04T14:20:00Z", "Redo task created", "Lab covers cost"),
+      tl("redo_002_2", "redo_002", "2026-05-04T14:25:00Z", "Resubmitted with premium AR coating"),
+    ],
+  },
+  {
+    id: "redo_003",
+    kind: "lab_redo",
+    title: "Redo — Rx mismatch detected at confirmation",
+    patientRef: getPatientRef("pat_008"),
+    status: "awaiting_clinic_action",
+    priority: "urgent",
+    ownerInitials: "JM",
+    createdAt: "2026-05-06T09:00:00Z",
+    updatedAt: "2026-05-07T08:10:00Z",
+    dueAt: "2026-05-09T17:00:00Z",
+    tags: ["wink-lab", "rx-mismatch"],
+    notes: "Confirmation OS sphere differs from CRM Rx. Verify with optometrist.",
+    validationIssues: [
+      {
+        id: "vi_redo_003",
+        field: "rxSnapshot.os.sphere",
+        severity: "error",
+        message: "Lab confirmation OS sphere -2.50 does not match CRM Rx -2.00.",
+        suggestedFix: "Compare confirmation PDF with CRM record before next submit.",
+      },
+    ],
+    originalLabOrderId: "lab_004",
+    reason: "rx_mismatch",
+    labCoversCost: false,
+    remakeNumber: 2,
+    timeline: [
+      tl("redo_003_1", "redo_003", "2026-05-06T09:00:00Z", "Redo task created", "Auto-flagged by lab confirmation matcher.", "automation"),
+      tl("redo_003_2", "redo_003", "2026-05-07T08:10:00Z", "Awaiting optometrist verification", "Routed to clinic action queue.", "system"),
+    ],
+  },
+  {
+    id: "redo_004",
+    kind: "lab_redo",
+    title: "Redo — frame damaged in transit",
+    patientRef: getPatientRef("pat_007"),
+    status: "completed",
+    priority: "normal",
+    ownerInitials: "RS",
+    createdAt: "2026-04-18T11:30:00Z",
+    updatedAt: "2026-04-30T15:40:00Z",
+    externalReference: "VLE-RM-104",
+    tags: ["vle", "frame-damage"],
+    validationIssues: [],
+    originalLabOrderId: "lab_007",
+    reason: "frame_damaged",
+    labCoversCost: true,
+    remakeNumber: 1,
+    timeline: [
+      tl("redo_004_1", "redo_004", "2026-04-18T11:30:00Z", "Redo task created"),
+      tl("redo_004_2", "redo_004", "2026-04-22T09:55:00Z", "Replacement frame ordered"),
+      tl("redo_004_3", "redo_004", "2026-04-30T15:40:00Z", "Completed", "Patient picked up.", "clinic_user", "RS"),
+    ],
+  },
+];
+
+export function getRedoTask(id: string) {
+  return redoRemakeTasks.find((r) => r.id === id);
+}
